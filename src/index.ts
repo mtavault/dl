@@ -99,6 +99,10 @@ if (cluster.isPrimary) {
       });
     }
 
+    // Blur, sharp accepts a sigma between 0.3 and 1000
+    const blur = parseFloat(options.blur);
+    if (blur >= 0.3) pipeline = pipeline.blur(Math.min(blur, 50));
+
     const nodeStream = Readable.fromWeb(c.res.body as any);
     const processedNodeStream = nodeStream.pipe(pipeline);
     const webStream = Readable.toWeb(processedNodeStream) as any;
