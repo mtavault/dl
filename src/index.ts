@@ -12,6 +12,14 @@ import sharp from 'sharp';
 import { Readable } from 'node:stream';
 import { getMimeType } from 'hono/utils/mime';
 
+const RESIZED_CACHE = 'public, immutable, max-age=31536000';
+const ORIGINAL_CACHE = 'public, max-age=2592000';
+
+/** Avatars keep their address when they change */
+const AVATAR_CACHE = 'public, max-age=3600, stale-while-revalidate=86400';
+
+const getCacheControl = (path: string, fallback: string) => (path.startsWith('/.avatars/') ? AVATAR_CACHE : fallback);
+
 const logger = pino({
   timestamp: pino.stdTimeFunctions.isoTime,
   name: cluster.isWorker ? `worker ${cluster.worker?.id}` : 'primary',
@@ -107,7 +115,7 @@ if (cluster.isPrimary) {
     const processedNodeStream = nodeStream.pipe(pipeline);
     const webStream = Readable.toWeb(processedNodeStream) as any;
 
-    c.res.headers.set('Cache-Control', 'public, immutable, max-age=31536000');
+    c.res.headers.set('Cache-Control', getCacheControl(c.req.path, RESIZED_CACHE));
 
     c.res = new Response(webStream, {
       headers: c.res.headers,
@@ -123,7 +131,7 @@ if (cluster.isPrimary) {
       root: join(appConfig.storage_location, 'public'),
       // rewriteRequestPath: (path) => path.replace(/^\/media/, ''),
       onFound: (_path, c) => {
-        c.header('Cache-Control', 'public, max-age=2592000');
+        c.header('Cache-Control', getCacheControl(c.req.path, ORIGINAL_CACHE));
       },
     }),
   );
