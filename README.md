@@ -34,6 +34,6 @@ To run this project, you will need to add the following config variables to your
 
 `port`
 
-`mtavault_api`
+`storage_location` (contains the `public` and `private` folders)
 
-`storage_location`
+`download_secret` (the same as `DL_SECRET` of the API, signs the download links)

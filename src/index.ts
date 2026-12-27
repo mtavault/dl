@@ -11,6 +11,7 @@ import { cors } from 'hono/cors';
 import sharp from 'sharp';
 import { Readable } from 'node:stream';
 import { getMimeType } from 'hono/utils/mime';
+import { sendDownload } from './download';
 
 const RESIZED_CACHE = 'public, immutable, max-age=31536000';
 const ORIGINAL_CACHE = 'public, max-age=2592000';
@@ -124,6 +125,8 @@ if (cluster.isPrimary) {
   });
 
   app.get('/', (c) => c.text('ok'));
+
+  app.get('/download/:token', sendDownload);
 
   app.use(
     '*',
