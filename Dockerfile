@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.11-alpine
+FROM oven/bun:alpine
 
 WORKDIR /usr/src/app
 

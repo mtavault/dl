@@ -56,21 +56,25 @@ if (cluster.isPrimary) {
   const supportedTypes = [];
   Object.entries(sharp.format).forEach(([key, val]) => {
     if (!Array.isArray(val?.input?.fileSuffix)) return;
+
     val.input?.fileSuffix.forEach((suffix) => {
       const mimetype = getMimeType(suffix);
       if (!mimetype) return;
-      supportedTypes.push(getMimeType(suffix));
+
+      supportedTypes.push(mimetype);
     });
   });
 
   // Image Middleware
   app.use('*', async (c, next) => {
     await next();
+
     const contentType = c.res.headers.get('content-type') || '';
     if (!contentType.startsWith('image/') || !supportedTypes.includes(contentType)) return;
 
     const options = c.req.query();
     if (!Object.keys(options).length) return;
+
     let pipeline = sharp({
       animated: true,
     });

@@ -4,7 +4,6 @@ import { verify } from 'hono/jwt';
 import { JwtTokenExpired } from 'hono/utils/jwt/types';
 import appConfig from '../app.config';
 
-/** Created by the API (src/resource/download-link.ts) */
 type Download = { id: string; version: string; name: string };
 
 /** File names can have any character, but headers can't */
