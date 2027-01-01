@@ -30,11 +30,12 @@ export type MapMarker = { type: string; position: Position; color: string; size:
 export type MapSpawn = { position: Position; rotation: Position; vehicle: number; count: number };
 /** Only a vehicle change has a vehicle */
 export type MapPickup = { type: string; position: Position; vehicle?: number };
-export type MapElements = { objects: MapObject[]; markers: MapMarker[]; pickups: MapPickup[]; spawns: MapSpawn[] };
+/** Invisible objects are often parts that can be touched but not seen */
+export type MapElements = { objects: MapObject[]; invisibleObjects: MapObject[]; markers: MapMarker[]; pickups: MapPickup[]; spawns: MapSpawn[] };
 
 /** Maps can have thousands of objects, a full XML parser would take too long */
 export function readElements(map: string): MapElements {
-  const elements: MapElements = { objects: [], markers: [], pickups: [], spawns: [] };
+  const elements: MapElements = { objects: [], invisibleObjects: [], markers: [], pickups: [], spawns: [] };
 
   for (const [, tag, text] of map.matchAll(ELEMENT)) {
     const attributes = new Map([...text!.matchAll(ATTRIBUTE)].map(([, name, value]) => [name!, value!]));
@@ -83,15 +84,18 @@ export function readScriptCoronas(code: string): MapMarker[] {
   return markers;
 }
 
-function addObject({ objects }: MapElements, attributes: Map<string, string>, position: Position) {
+function addObject({ objects, invisibleObjects }: MapElements, attributes: Map<string, string>, position: Position) {
   const id = readNumber(attributes.get('model'));
   const scale = readNumber(attributes.get('scale'), 1);
   const opacity = readNumber(attributes.get('alpha'), 255) / 255;
-  // Often used for parts that can be touched but not seen
-  if (!id || scale <= 0 || opacity <= 0 || objects.length >= MAX_OBJECTS) return;
+  const list = opacity > 0 ? objects : invisibleObjects;
+  if (!id || scale <= 0 || list.length >= MAX_OBJECTS) return;
 
   const rotation = ['rotX', 'rotY', 'rotZ'].map((name) => readNumber(attributes.get(name)));
-  objects.push({ id, place: [...position, ...rotation, scale, Math.min(opacity, 1)].map(round), isDoubleSided: attributes.get('doublesided') === 'true' });
+
+  // Invisible ones are only shown if there is nothing else, and then they have to be seen
+  const shownOpacity = opacity > 0 ? Math.min(opacity, 1) : 1;
+  list.push({ id, place: [...position, ...rotation, scale, shownOpacity].map(round), isDoubleSided: attributes.get('doublesided') === 'true' });
 }
 
 function addSpawn({ spawns }: MapElements, attributes: Map<string, string>, position: Position) {

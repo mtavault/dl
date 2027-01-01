@@ -81,12 +81,17 @@ export async function readMapScene(zipPath: string): Promise<MapScene> {
   const replacements = readReplacements(scripts, new Set(custom.keys()), (id) => id in gameObjects || vehicles.has(id));
 
   const getFile = (path?: string) => custom.get(path ?? '');
-  const models = createModels(
-    [...elements.objects, ...scripts.flatMap(readScriptObjects)],
-    look.hour,
-    (id) => getFile(replacements.dff.get(id)),
-    (name) => getCustomTextures(replacements, name, getFile),
-  );
+  const toModels = (objects: MapObject[]) =>
+    createModels(
+      objects,
+      look.hour,
+      (id) => getFile(replacements.dff.get(id)),
+      (name) => getCustomTextures(replacements, name, getFile),
+    );
+
+  const visibleModels = toModels([...elements.objects, ...scripts.flatMap(readScriptObjects)]);
+  // Some maps hide all of their objects and draw them with a shader instead
+  const models = visibleModels.length ? visibleModels : toModels(elements.invisibleObjects);
 
   const spawns = elements.spawns.map((spawn) => ({
     ...spawn,
