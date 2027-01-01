@@ -61,6 +61,8 @@ export type MapScene = {
   size: number;
   /** Custom files that are used by a script, but it is not clear for which object */
   unknownFiles: number;
+  /** Compiled, so nobody but the game can run them */
+  hasProtectedScripts: boolean;
 };
 
 type ZipFileInfo = SceneFile & { size: number };
@@ -100,6 +102,7 @@ export async function readMapScene(zipPath: string): Promise<MapScene> {
     pickups: elements.pickups,
     size: getSize(models, spawns, custom),
     unknownFiles: countUnknownFiles([...custom.keys()], replacements, scripts),
+    hasProtectedScripts: scripts.some(isCompiled),
   };
 }
 
@@ -123,7 +126,7 @@ export async function readSceneDetails(zipPath: string, { ids, looks }: DetailsR
 }
 
 async function openMap(zipPath: string) {
-  const files = await readZip(zipPath, (name) => name.endsWith('.map') || name.endsWith('.lua'));
+  const files = await readZip(zipPath, (name) => /\.(?:map|luac?)$/.test(name));
   const meta = readMeta(files);
   const readText = (path = '') => files.get(normalizePath(path))?.toString('utf8') ?? '';
 
