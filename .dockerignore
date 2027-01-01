@@ -6,3 +6,9 @@ Dockerfile*
 .gitignore
 LICENSE
 .vscode
+
+# Settings and secrets, they are given to the container when it starts
+.env*
+app.config.ts
+
+dist

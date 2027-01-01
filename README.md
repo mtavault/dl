@@ -30,10 +30,10 @@ Start the server
 
 ## Config
 
-To run this project, you will need to add the following config variables to your app.config.ts file
+Copy `.env.example` to `.env` and fill in the values. In Docker, pass them to the container when it starts, for example with `env_file`. They are not part of the image.
 
-`port`
+`PORT` (4000 if it is missing)
 
-`storage_location` (contains the `public` and `private` folders)
+`STORAGE_LOCATION` (contains the `public` and `private` folders)
 
-`download_secret` (the same as `DL_SECRET` of the API, signs the links for downloads and single files)
+`DL_SECRET` (the same as `DL_SECRET` of the API, signs the links for downloads and single files)

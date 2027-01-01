@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import appConfig from '../../app.config';
+import { config } from '../config';
 import { encodeFileName } from '../download';
 import { limitRequests } from '../limit-requests';
 import { verifyToken } from '../token';
@@ -75,7 +75,7 @@ files.get('/:token/content', async (c) => {
 });
 
 function getZipPath(id: string, version?: string) {
-  const folder = join(appConfig.storage_location, 'private');
+  const folder = join(config.storageLocation, 'private');
 
   return version ? join(folder, id, 'versions', `${version}.zip`) : join(folder, '.uploads', `${id}.zip`);
 }

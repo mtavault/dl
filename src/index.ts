@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os';
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { poweredBy } from 'hono/powered-by';
-import appConfig from '../app.config';
+import { config } from './config';
 import { join } from 'node:path';
 import pino from 'pino';
 import { serveStatic } from '@hono/bun';
@@ -139,7 +139,7 @@ if (cluster.isPrimary) {
   app.use(
     '*',
     serveStatic({
-      root: join(appConfig.storage_location, 'public'),
+      root: join(config.storageLocation, 'public'),
       // rewriteRequestPath: (path) => path.replace(/^\/media/, ''),
       onFound: (_path, c) => {
         c.header('Cache-Control', getCacheControl(c.req.path, ORIGINAL_CACHE));
@@ -148,7 +148,7 @@ if (cluster.isPrimary) {
   );
 
   Bun.serve({
-    port: appConfig.port,
+    port: config.port,
     fetch: app.fetch,
   });
 }

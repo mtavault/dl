@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { Context } from 'hono';
-import appConfig from '../app.config';
+import { config } from './config';
 import { verifyToken } from './token';
 
 type Download = { scope?: string; id: string; version: string; name: string };
@@ -17,7 +17,7 @@ export const sendDownload = async (c: Context) => {
   // The ones for single files last longer
   if (scope) return c.text('Invalid link', 403);
 
-  const zip = Bun.file(join(appConfig.storage_location, 'private', id, 'versions', `${version}.zip`));
+  const zip = Bun.file(join(config.storageLocation, 'private', id, 'versions', `${version}.zip`));
   if (!(await zip.exists())) return c.text('File not found', 404);
 
   c.header('Content-Type', 'application/zip');
