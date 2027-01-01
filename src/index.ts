@@ -12,6 +12,7 @@ import sharp from 'sharp';
 import { Readable } from 'node:stream';
 import { getMimeType } from 'hono/utils/mime';
 import { sendDownload } from './download';
+import { files } from './files/files';
 
 const RESIZED_CACHE = 'public, immutable, max-age=31536000';
 const ORIGINAL_CACHE = 'public, max-age=2592000';
@@ -52,6 +53,9 @@ if (cluster.isPrimary) {
       maxAge: 86400,
     }),
   );
+
+  // Before the images, their options would be mixed up with the ones of a file
+  app.route('/files', files);
 
   const supportedTypes = [];
   Object.entries(sharp.format).forEach(([key, val]) => {

@@ -6,17 +6,20 @@
   "scripts": {
     "start": "bun src/index.ts",
     "dev": "bun --watch src/index.ts",
-    "build": "bun build src/index.ts --minify --target=bun --outfile dist/main.js"
+    "build": "bun build src/index.ts --minify --target=bun --outfile dist/main.js && bun build src/files/scene-worker.ts --minify --target=bun --outfile dist/scene-worker.js"
   },
   "dependencies": {
     "@hono/bun": "^1.0.1",
+    "fast-xml-parser": "^5.11.2",
     "hono": "^4.13.13",
     "pino": "^10.4.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
     "@types/node": "^26.6.5",
+    "@types/yauzl": "^3.4.0",
     "pino-pretty": "^13.2.0"
   },
   "peerDependencies": {

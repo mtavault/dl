@@ -36,4 +36,4 @@ To run this project, you will need to add the following config variables to your
 
 `storage_location` (contains the `public` and `private` folders)
 
-`download_secret` (the same as `DL_SECRET` of the API, signs the download links)
+`download_secret` (the same as `DL_SECRET` of the API, signs the links for downloads and single files)
