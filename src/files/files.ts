@@ -17,10 +17,15 @@ type FilesToken = { scope?: string; id: string; version?: string };
 /** The address changes with the token. Only for this visitor, as a shared cache would skip it. */
 const CACHE = 'private, max-age=86400';
 
+/** Maps with many own objects load hundreds of files */
+const FILES_PER_MINUTE = 1000;
+/** Each one reads the whole map, which takes far longer than sending a file */
+const SCENES_PER_MINUTE = 60;
+
 /** What is inside of a zip. The API checked the permissions already, and signed the token. */
 export const files = new Hono<{ Variables: { zipPath: string } }>();
 
-files.use('/:token/*', limitRequests, async (c, next) => {
+files.use('/:token/*', limitRequests('files', FILES_PER_MINUTE), async (c, next) => {
   // Also for errors, until something is found
   c.header('Cache-Control', 'private, no-store');
 
@@ -33,6 +38,8 @@ files.use('/:token/*', limitRequests, async (c, next) => {
   c.set('zipPath', zipPath);
   await next();
 });
+
+files.use('/:token/scene/*', limitRequests('scenes', SCENES_PER_MINUTE));
 
 /** What a map looks like, for the 3D view */
 files.get('/:token/scene', async (c) => {
