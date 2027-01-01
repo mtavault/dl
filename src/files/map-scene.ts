@@ -14,6 +14,8 @@ const { objects: gameObjects, textures: gameTextures } = gameData as unknown as 
   textures: Record<string, [number, string?]>;
 };
 
+const idsByName = new Map(Object.entries(gameObjects).map(([id, [name]]) => [name, Number(id)]));
+
 const KB = 1024;
 
 /** What a compiled script starts with */
@@ -118,9 +120,10 @@ export async function readSceneDetails(zipPath: string, { ids, looks }: DetailsR
   const getModel = (id: number) => getFile(replacements.dff.get(id));
   const getTextures = (name: string) => getCustomTextures(replacements, name, getFile);
   const hour = looks[0]?.hour ?? 12;
+  const usedIds = new Set(ids);
 
   return {
-    models: ids.flatMap((id) => createModel(id, false, hour, getModel, getTextures) ?? []),
+    models: ids.flatMap((id) => createModel(id, false, isHidden(id, hour, usedIds), getModel, getTextures) ?? []),
     looks: looks.map(({ weather, hour }) => getLook(hour, weather)),
   };
 }
@@ -187,10 +190,11 @@ type GetTextures = (name: string) => SceneFile[];
 
 function createModels(objects: MapObject[], hour: number, getCustomModel: GetFile, getCustomTextures: GetTextures): SceneModel[] {
   const models = new Map<string, SceneModel>();
+  const usedIds = new Set(objects.map(({ id }) => id));
 
   for (const { id, place, isDoubleSided, isFromScript } of objects) {
     const key = `${id}/${isDoubleSided}/${isFromScript}`;
-    const model = models.get(key) ?? createModel(id, isDoubleSided, hour, getCustomModel, getCustomTextures);
+    const model = models.get(key) ?? createModel(id, isDoubleSided, isHidden(id, hour, usedIds), getCustomModel, getCustomTextures);
     if (!model) continue;
 
     if (isFromScript) model.isFromScript = true;
@@ -201,12 +205,11 @@ function createModels(objects: MapObject[], hour: number, getCustomModel: GetFil
   return [...models.values()];
 }
 
-function createModel(id: number, isDoubleSided: boolean, hour: number, getCustomModel: GetFile, getCustomTextures: GetTextures): SceneModel | undefined {
+function createModel(id: number, isDoubleSided: boolean, isHidden: boolean, getCustomModel: GetFile, getCustomTextures: GetTextures): SceneModel | undefined {
   const object = gameObjects[id];
-  if (!object) return;
+  if (!object || isHidden) return;
 
-  const [name, textures, , flags, hasParts, start, end] = object;
-  if (start !== undefined && end !== undefined && !isVisible(hour, start, end)) return;
+  const [name, textures, , flags, hasParts] = object;
 
   const customModel = getCustomModel(id);
 
@@ -225,8 +228,18 @@ function createModel(id: number, isDoubleSided: boolean, hour: number, getCustom
 
 const toFile = (file?: SceneFile): SceneFile | undefined => file && { path: file.path, checksum: file.checksum };
 
-/** Windows with light only exist at night */
-const isVisible = (hour: number, start: number, end: number) => (start < end ? hour >= start && hour < end : hour >= start || hour < end);
+/** Windows with light only exist at night. Some buildings have one version for the day and one for the night, the game only hides them if the other one is there too. */
+function isHidden(id: number, hour: number, usedIds: Set<number>) {
+  const [name = '', , , , , start, end] = gameObjects[id] ?? [];
+  if (start === undefined || end === undefined || isBetween(hour, start, end)) return false;
+
+  const otherName = name.endsWith('_dy') ? name.replace(/_dy$/, '_nt') : name.replace(/_nt$/, '_dy');
+  const otherId = otherName === name ? undefined : idsByName.get(otherName);
+
+  return otherId === undefined || usedIds.has(otherId);
+}
+
+const isBetween = (hour: number, start: number, end: number) => (start < end ? hour >= start && hour < end : hour >= start || hour < end);
 
 /** The file itself comes last */
 function getGameTextures(name: string): SceneFile[] {
