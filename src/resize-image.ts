@@ -11,6 +11,8 @@ const RESIZES_PER_MINUTE = 600;
 const SIZES = [40, 50, 64, 80, 90, 112, 128, 144, 150, 160, 180, 189, 200, 224, 240, 256, 288, 300, 320, 336, 378, 400, 450, 480, 500, 512, 600, 640, 672, 720, 900, 960, 1280, 1440, 1920, 2560];
 const QUALITY_STEP = 10;
 const MAX_BLUR = 50;
+/** The default of 80 turns dark places and fog into blotches, which looks like grain in small images */
+const WEBP_OPTIONS = { quality: 90, smartSubsample: true };
 
 type ImageOptions = { width?: number; height?: number; quality?: number; blur?: number };
 
@@ -72,15 +74,20 @@ function parseBlur(value?: string) {
   return Math.min(MAX_BLUR, Math.ceil(blur));
 }
 
-function convert(image: ArrayBuffer, type: string, { width, height, quality, blur }: ImageOptions) {
+async function convert(image: ArrayBuffer, type: string, { width, height, quality, blur }: ImageOptions) {
   let result = sharp(image, { animated: true });
 
   if (quality) result = setQuality(result, type, quality);
+  // Animations would get far larger
+  else if (type === 'image/webp' && !(await isAnimated(result))) result = result.webp(WEBP_OPTIONS);
+
   if (width || height) result = result.resize({ width, height, fit: sharp.fit.cover, withoutEnlargement: true });
   if (blur) result = result.blur(blur);
 
   return result.toBuffer();
 }
+
+const isAnimated = async (image: Sharp) => ((await image.metadata()).pages ?? 1) > 1;
 
 function setQuality(image: Sharp, type: string, quality: number) {
   switch (type) {
